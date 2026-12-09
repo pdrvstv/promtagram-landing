@@ -28,6 +28,10 @@
   const imageKeys=new Set(['solutions','system','cases','achievements','recognition','photobank','media','mission']);
   const glyphs=['⌂','≡','▥','◇','▤','↗','✳','⇢','◎','▣','◈','∑','✓','☆','▧','∞','▦','⊕','▱','♡','?','→'];
   function setLabel(section,number,title){
+    if(section.matches('.opening-scene')){
+      const kicker=section.querySelector('.ptg-hero-kicker:not(.ptg-home-screen-label)');
+      if(kicker){let label=section.querySelector('.ptg-home-screen-label');if(!label){label=document.createElement('div');label.className='ptg-hero-kicker ptg-home-screen-label';kicker.before(label);}const next=number+' / '+title.toUpperCase();if(label.textContent!==next)label.textContent=next;return;}
+    }
     let label=section.querySelector('.ptg-menu-kicker,.ptg-invest-kicker,.ptg-hero-kicker,.ptg-stats-eyebrow,.ptg-photobank-kicker,.eyebrow,.scene-kicker');
     if(!label){
       label=document.createElement('div');label.className='eyebrow ptg-auto-screen-label';
