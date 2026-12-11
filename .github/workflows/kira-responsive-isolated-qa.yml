@@ -1,0 +1,56 @@
+name: KIRA responsive QA (isolated branch)
+on:
+  push:
+    branches:
+      - qa/kira-responsive-20261211
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install playwright==1.51.0
+      - name: Browser layout and interaction checks
+        shell: bash
+        run: |
+          python - <<'PY'
+          import shutil, subprocess
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          browser_path = shutil.which('google-chrome') or shutil.which('chromium')
+          if not browser_path:
+              subprocess.run(['python','-m','playwright','install','chromium','--with-deps'],check=True)
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True,executable_path=browser_path,args=['--no-sandbox'])
+              for width in [320,375,390,600,768,1024,1280,1440,1920]:
+                  page=browser.new_page(viewport={'width':width,'height':900})
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.goto(Path('ai-office/index.html').resolve().as_uri(),wait_until='load')
+                  page.evaluate("Promise.all(Array.from(document.images).map(i=>{i.loading='eager';return i.decode().catch(()=>{})}))")
+                  page.evaluate("document.fonts.ready")
+                  result=page.evaluate("""() => {
+                      const box=e=>e.getBoundingClientRect();
+                      const overlap=(a,b)=>{a=box(a);b=box(b);return Math.min(a.right,b.right)-Math.max(a.left,b.left)>2 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2};
+                      const pairs=[['.hero-copy','.hero-art'],['.kira-copy','.orbit-scene'],['.globe','.core-label'],['#directions .heading','#directions .corner-art'],['#implementation .heading','#implementation .corner-art'],['.contact-img','.contact-callout'],['.contact-visual','.contact-card']];
+                      return {overflow:document.documentElement.scrollWidth>innerWidth+2,sections:document.querySelectorAll('main>.screen').length,images:[...document.images].map(i=>({ok:i.complete&&i.naturalWidth>0,w:Math.round(box(i).width)})),overlaps:pairs.filter(([a,b])=>overlap(document.querySelector(a),document.querySelector(b))),outside:[...document.querySelectorAll('main h1,main h2,main h3,main button,main input,main select,main img')].filter(e=>{let r=box(e);return r.width>0&&(r.left<-2||r.right>innerWidth+2)}).map(e=>e.className||e.id||e.tagName)};
+                  }""")
+                  assert result['sections']==9,result
+                  assert not result['overflow'] and not result['overlaps'] and not result['outside'],(width,result)
+                  assert all(i['ok'] for i in result['images']),result
+                  page.locator('#demo .demo-menu [data-task="7"]').click()
+                  assert 'господдержк' in page.locator('#artifact-title').inner_text().lower()
+                  page.locator('#staff').fill('4')
+                  assert '49' in page.locator('#setup').inner_text()
+                  if width<=1100:
+                      page.locator('.menu').click()
+                      assert page.locator('#navigation').is_visible()
+                      page.keyboard.press('Escape')
+                      assert not page.locator('#navigation').is_visible()
+                  assert not errors,errors
+                  print(f'PASS {width}px: 9 sections, no viewport overflow or key overlaps, all images decoded, demo/ROI/nav passed',flush=True)
+                  page.close()
+              browser.close()
+          PY
