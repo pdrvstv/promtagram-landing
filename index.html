@@ -11,7 +11,9 @@
 {% assign opening_body = opening_parts[1] | split: '</section>' | first %}
 {% capture previous_opening %}<section class="opening-scene">{{ opening_body }}</section>{% endcapture %}
 {% assign homepage = homepage | replace: previous_opening, native_hero %}
-{% capture native_hero_head %}<link rel="stylesheet" href="/assets/hero-native.css?v=20260923-2"><script defer src="/assets/site-header-native.js?v=20260923-2"></script></head>{% endcapture %}
+{% capture native_hero_head %}<link rel="stylesheet" href="/assets/hero-native.css?v=20260923-2"><script defer src="/assets/site-header-native.js?v=20260923-2"></script>
+<meta name="business-profile-verification" content="nTz0p0bEasGbEtXho3GL9eNG23YR5KK1rfNRaOEsxLo">
+</head>{% endcapture %}
 {% assign homepage = homepage | replace: '</head>', native_hero_head %}
 {{ homepage }}
 <script defer src="/assets/live-home-fix-20260915.js?v=20260917-v9"></script>
