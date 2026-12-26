@@ -40,6 +40,37 @@ jobs:
                   if tag=='script' and d.get('type')=='application/ld+json': self.ld.append(True)
           files=subprocess.check_output(['git','diff','--name-only','origin/main...HEAD'],text=True).splitlines()
           allowed={'sitemap.xml','.github/workflows/seo-article-qa.yml','articles/index.html'}
+          # A public landing-page metadata-only change is not an SEO article.
+          # Keep the article allowlist and article validations intact; permit only
+          # this precisely scoped landing page with an independent, stricter check.
+          if 'ai-office/index.html' in files:
+              assert set(files) <= {'ai-office/index.html','sitemap.xml','.github/workflows/seo-article-qa.yml'}, 'Unrelated changes in AI Office SEO PR'
+              assert 'sitemap.xml' in files, 'AI Office sitemap required'
+              previous=subprocess.check_output(['git','show','origin/main:ai-office/index.html'],text=True)
+              current=Path('ai-office/index.html').read_text(encoding='utf-8')
+              def without_seo_head(text):
+                  head,sep,rest=text.partition('<style>')
+                  assert sep, 'Expected AI Office page structure'
+                  head=re.sub(r'<title>[^<]*</title>','',head)
+                  head=re.sub(r'<meta (?:name="(?:robots|description|twitter:card)"|property="og:(?:type|locale|site_name|title|description|url|image)")[^>]*>','',head)
+                  head=re.sub(r'<script type="application/ld\+json">[\s\S]*?</script>','',head)
+                  return head+sep+rest
+              assert without_seo_head(previous)==without_seo_head(current), 'Only approved SEO metadata may change (body/CSS/JS unchanged)'
+              assert current.count('<meta name="robots" content="index,follow,max-image-preview:large">')==1
+              assert current.count('<link rel="canonical" href="https://promtagram.ru/ai-office/">')==1
+              assert current.count('<meta name="description"')==1 and current.count('<title>')==1
+              ld=re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>',current)
+              assert len(ld)==1
+              graph=json.loads(ld[0])['@graph']
+              assert {node.get('@type') for node in graph}=={'WebPage','Service','BreadcrumbList'}
+              assert all(node.get('url','https://promtagram.ru/ai-office/')=='https://promtagram.ru/ai-office/' for node in graph)
+              previous_sitemap=ET.fromstring(subprocess.check_output(['git','show','origin/main:sitemap.xml'],text=True))
+              previous_urls={e.text for e in previous_sitemap.iter() if e.tag.endswith('loc')}
+              new_sitemap=ET.parse('sitemap.xml').getroot()
+              new_urls={e.text for e in new_sitemap.iter() if e.tag.endswith('loc')}
+              assert new_urls==previous_urls | {'https://promtagram.ru/ai-office/'}, 'No unrelated sitemap changes'
+              allowed.add('ai-office/index.html')
+              print('AI Office SEO metadata QA PASS; original page body and unrelated sitemap URLs preserved')
           for p in files:
               assert p in allowed or re.fullmatch(r'articles/[a-z0-9-]+/index.html',p), 'Unauthorized file: '+p
           assert files, 'No files changed'
