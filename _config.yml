@@ -5,3 +5,7 @@ exclude:
   - DESIGN_BRIEF_V06.md
   - docs/
   - assets/README.md
+  - SOP_HERO_MOBILE_CLEAN_V9.md
+  - SOP_HERO_RESPONSIVE_V8.md
+  - SOP_PUBLICATIONS_ORDER_ONLY.md
+  - portfolio/qa/
