@@ -17,4 +17,5 @@
 
 {% assign core = core | replace: '<a href="/#founder">О нас</a>', '<a href="/#founder">О нас</a><a href="/#recognition">Признание</a><a href="/#photobank">Фотобанк</a><a href="/#mission">Миссия</a>' %}
 {% assign core = core | replace: 'promtagram@mail.ru', 'info@promtagram.ru' %}
+{% assign core = core | replace: 'e-mail: <a href="mailto:info@promtagram.ru">info@promtagram.ru</a>.', 'Деловые обращения: <a href="mailto:info@promtagram.ru">info@promtagram.ru</a> · Юридические обращения и вопросы персональных данных: <a href="mailto:promtagram@mail.ru">promtagram@mail.ru</a>.' %}
 {{ core }}
